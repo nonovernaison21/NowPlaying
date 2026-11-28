@@ -42,7 +42,7 @@ namespace NowPlaying
         readonly Stopwatch _sinceFetch = Stopwatch.StartNew();
         WinForms.NotifyIcon _tray;
         ContextMenu _menu;
-        MenuItem _miStartup, _miTop;
+        MenuItem _miStartup, _miTop, _miRemote;
 
         bool _busy, _playing, _idle = true, _hasArt, _quitting, _armed, _hiding, _eqOn;
         string _key;
@@ -62,6 +62,7 @@ namespace NowPlaying
             _armed = startInTray;           // démarré caché : on s'ouvrira dès que la musique démarre
 
             SetupTray();
+            SetupRemote();
             SetupBackground();
             SourceInitialized += (_, __) => ApplyWindowStyle();
             Stage.SizeChanged += (_, __) => Relayout();
@@ -118,7 +119,11 @@ namespace NowPlaying
                     _seekHoldUntil = DateTime.MinValue;
                 }
                 SetPlaying(playing);
-                AppName.Text = AppLabel(s.SourceAppUserModelId).ToUpperInvariant();
+                _rApp = AppLabel(s.SourceAppUserModelId);
+                AppName.Text = _rApp.ToUpperInvariant();
+                var ctl = pb?.Controls;
+                _rShuffle = ctl?.IsShuffleEnabled == true ? pb.IsShuffleActive ?? false : null;
+                _rRepeat = ctl?.IsRepeatEnabled == true ? (int)(pb.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None) : null;
                 SetDimmed(false);
 
                 string key = $"{p.Title}|{p.Artist}|{p.AlbumTitle}";
@@ -208,6 +213,7 @@ namespace NowPlaying
             var parts = Regex.Split(artist, @"\s[—–-]\s");
             if (album.Length == 0 && parts.Length > 1) { artist = parts[0]; album = string.Join(" — ", parts, 1, parts.Length - 1); }
             string t = string.IsNullOrWhiteSpace(title) ? "Titre inconnu" : title;
+            _rTitle = t; _rArtist = artist; _rAlbum = album;
 
             Title = t + (artist.Length > 0 ? " · " + artist : "");
             if (_tray != null) _tray.Text = Truncate(Title, 63);
@@ -372,6 +378,7 @@ namespace NowPlaying
         void SetArt(BitmapSource img)
         {
             _hasArt = true;
+            _artImg = img; _artVer++;
             var d = TimeSpan.FromMilliseconds(700);
 
             CoverPrevBrush.ImageSource = CoverBrush.ImageSource;
@@ -396,6 +403,7 @@ namespace NowPlaying
 
         void ClearArt()
         {
+            _artImg = null; _artVer++;
             var d = TimeSpan.FromMilliseconds(500);
             CoverArt.BeginAnimation(OpacityProperty, new DoubleAnimation(0, d));
             CoverPrev.BeginAnimation(OpacityProperty, new DoubleAnimation(0, d));
@@ -796,6 +804,7 @@ namespace NowPlaying
                 case Key.Right: e.Handled = true; await Cmd("next"); break;
                 case Key.Left: e.Handled = true; await Cmd("prev"); break;
                 case Key.F11: case Key.F: e.Handled = true; ToggleFullscreen(); break;
+                case Key.Escape when RemotePanelOpen: e.Handled = true; CloseRemotePanel(); break;
                 case Key.Escape: if (_fullscreen) { e.Handled = true; ToggleFullscreen(); } break;
             }
         }
@@ -954,6 +963,7 @@ namespace NowPlaying
             }
             Item("Afficher", () => ShowWindow(true));
             _miTop = Item("Toujours au premier plan", () => SetTopmost(!Topmost));
+            _miRemote = Item("Contrôler depuis le téléphone…", OpenRemotePanel);
             _miStartup = Item("Lancer au démarrage de Windows", ToggleStartup);
             _miStartup.IsChecked = IsStartupEnabled();
             _menu.Items.Add(new Separator());
@@ -1049,6 +1059,7 @@ namespace NowPlaying
         {
             SavePlacement();
             _quitting = true;
+            _remote?.Stop();
             _tray.Visible = false;
             _tray.Dispose();
             Application.Current.Shutdown();

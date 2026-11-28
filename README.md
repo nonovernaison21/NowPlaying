@@ -22,6 +22,7 @@
 - **Lecture / pause, précédent, suivant**
 - **Barre de progression** : clic ou glisser pour aller où tu veux dans le titre (y compris dans Apple Musique)
 - **Plein écran** sans la barre des tâches (bouton en haut à droite, F11 ou clic sur la pochette)
+- **Télécommande sur le téléphone** : sur le même Wi-Fi, scanne un QR code et contrôle tout depuis ton tel (lecture, titres, position dans le morceau, volume de Windows)
 - **Toujours au premier plan** (bouton punaise)
 - **Reste près de l'horloge** quand on ferme la fenêtre, et peut **s'ouvrir toute seule quand la musique démarre**
 - Mise en page qui s'adapte : en colonne si la fenêtre est étroite, côte à côte si elle est large
@@ -39,6 +40,18 @@
 > Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » car l'app n'est pas signée : clique sur **Informations complémentaires** puis **Exécuter quand même**.
 
 **Lancer au démarrage de Windows** : clic droit sur l'icône près de l'horloge → *Lancer au démarrage de Windows*. L'app démarre alors cachée et s'ouvre dès que la musique commence.
+
+## Télécommande depuis le téléphone
+
+1. Clique sur le bouton **téléphone** en haut à droite de l'app, puis sur **Activer**.
+2. Si Windows demande l'accès au réseau, clique sur **Autoriser**.
+3. Scanne le QR code avec l'appareil photo du téléphone (connecté au **même Wi-Fi** que le PC).
+
+La page s'ouvre dans le navigateur du téléphone : pochette, titre, barre de progression déplaçable, lecture / pause, précédent / suivant, volume, et aléatoire / répéter quand l'appli de musique le permet. Tu peux l'ajouter à l'écran d'accueil pour l'avoir comme une app.
+
+Si le téléphone n'arrive pas à se connecter, clique sur *Le téléphone n'arrive pas à se connecter ?* dans le même panneau : l'app s'autorise dans le pare-feu Windows (Windows demande ton accord).
+
+> La télécommande ne marche que sur ton réseau local et exige la clé secrète du QR code. Personne sur Internet ne peut y accéder.
 
 ## Raccourcis
 
@@ -65,6 +78,7 @@ L'exécutable arrive dans `Programme\NowPlaying.exe`. Les petits scripts `.bat` 
 - Les infos viennent de l'API Windows des contrôles média (`GlobalSystemMediaTransportControlsSessionManager`).
 - Quand une appli ne transmet pas sa pochette, l'app la cherche via l'API publique de recherche iTunes (titre + artiste uniquement).
 - Apple Musique n'autorise pas Windows à changer la position de lecture : l'app pilote alors directement sa barre de lecture via l'accessibilité Windows (UI Automation).
+- La télécommande est un petit serveur web intégré (port 5317) qui ne répond qu'aux appareils du réseau local munis de la clé du QR code.
 - Aucune donnée n'est collectée. La position et la taille de la fenêtre sont mémorisées dans `%LOCALAPPDATA%\NowPlaying`.
 
 ## Licence

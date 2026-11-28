@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07070b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="En ce moment">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>En ce moment</title>
+<style>
+:root { --accent: #a855f7; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #07070b; color: #fff; overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg { display: block; fill: currentColor; }
+
+/* ---------- Fond vivant ---------- */
+.bg { position: fixed; inset: -25%; background-size: cover; background-position: center;
+  filter: blur(60px) saturate(1.5); opacity: 0; transition: opacity 1.2s;
+  animation: drift 38s ease-in-out infinite alternate; }
+.bg.on { opacity: .7; }
+.paused .bg { animation-play-state: paused; }
+@keyframes drift {
+  0%   { transform: scale(1.25) rotate(0deg); }
+  50%  { transform: scale(1.4) rotate(8deg) translate(3%, -2%); }
+  100% { transform: scale(1.3) rotate(-6deg) translate(-3%, 3%); }
+}
+.glow { position: fixed; inset: 0; opacity: .55; transition: opacity 1s;
+  background:
+    radial-gradient(55% 40% at 25% 22%, color-mix(in srgb, var(--accent) 60%, transparent), transparent 70%),
+    radial-gradient(50% 38% at 80% 82%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%); }
+.shade { position: fixed; inset: 0;
+  background: linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.55) 60%, rgba(0,0,0,.7)); }
+
+/* ---------- Mise en page ---------- */
+.app { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 14px) 26px calc(env(safe-area-inset-bottom) + 22px); }
+
+header { display: flex; justify-content: center; }
+.pill { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 11px; border-radius: 999px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; color: rgba(255,255,255,.9); transition: opacity .3s; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.eq i { width: 3px; height: 12px; border-radius: 2px; background: var(--accent); transform-origin: bottom;
+  transform: scaleY(.3); transition: transform .3s; }
+.playing .eq i { animation: eq .48s ease-in-out infinite alternate; }
+.eq i:nth-child(2) { animation-delay: -.3s !important; }
+.eq i:nth-child(3) { animation-delay: -.6s !important; }
+.eq i:nth-child(4) { animation-delay: -.15s !important; }
+@keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.offline .pill { opacity: .6; }
+.offline .eq i { background: #888; animation: none !important; }
+
+.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px 0; }
+.cover { position: relative; width: min(100%, 100%); max-height: 100%; aspect-ratio: 1; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 90%, transparent), color-mix(in srgb, var(--accent) 25%, transparent) 60%, #12121a);
+  box-shadow: 0 26px 60px -12px color-mix(in srgb, var(--accent) 75%, transparent), 0 0 0 1px rgba(255,255,255,.08) inset;
+  transform: scale(.92); transition: transform .7s cubic-bezier(.34,1.4,.64,1), box-shadow 1.2s, background 1.2s; }
+.playing .cover { transform: scale(1); }
+.cover .note { position: absolute; inset: 0; display: grid; place-items: center; opacity: .85; }
+.cover .note svg { width: 34%; height: 34%; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s; }
+.cover img.on { opacity: 1; }
+.cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,.14), transparent 38%); pointer-events: none; }
+
+.meta { text-align: center; transition: opacity .16s, transform .16s; }
+.meta.out { opacity: 0; transform: translateY(-8px); }
+.meta.in { animation: metaIn .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes metaIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#title { font-size: 25px; font-weight: 700; line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#artist { margin-top: 6px; font-size: 17px; font-weight: 500; color: rgba(255,255,255,.85);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#album { display: inline-block; max-width: 100%; margin-top: 10px; padding: 4px 12px 5px; border-radius: 999px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+  font-size: 13px; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#album:empty { display: none; }
+
+/* ---------- Barres (progression et volume) ---------- */
+.slider { position: relative; height: 30px; touch-action: none; cursor: pointer; }
+.slider .rail, .slider .fill { position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; transition: height .18s, margin .18s; }
+.slider .rail { right: 0; background: rgba(255,255,255,.16); }
+.slider .fill { width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, transparent), #fff); }
+.slider .knob { position: absolute; top: 50%; left: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 14px var(--accent); transform: scale(.45); transition: transform .18s; }
+.slider.drag .rail, .slider.drag .fill { height: 10px; margin-top: -5px; }
+.slider.drag .knob, .slider.vol .knob { transform: scale(1); }
+.slider.vol .fill { background: rgba(255,255,255,.85); }
+.idle .progress, .idle .controls { opacity: .4; pointer-events: none; }
+.progress { margin-top: 22px; transition: opacity .4s; }
+.times { display: flex; justify-content: space-between; margin-top: -2px; font-size: 12.5px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; transition: opacity .4s; }
+.btn { display: grid; place-items: center; border-radius: 50%; transition: transform .15s, background .2s, opacity .2s; }
+.btn:active { transform: scale(.9); }
+.btn.small { width: 44px; height: 44px; color: rgba(255,255,255,.55); }
+.btn.small svg { width: 22px; height: 22px; }
+.btn.small.on { color: var(--accent); }
+.btn.small.hide { visibility: hidden; }
+.btn.mid { width: 60px; height: 60px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); }
+.btn.mid svg { width: 26px; height: 26px; }
+.btn.play { width: 80px; height: 80px; background: #fff; color: #0a0a10;
+  box-shadow: 0 12px 40px -6px color-mix(in srgb, var(--accent) 85%, transparent); }
+.btn.play svg { width: 34px; height: 34px; }
+.btn.play svg.pop { animation: pop .32s cubic-bezier(.34,1.56,.64,1); }
+@keyframes pop { from { transform: scale(.6); } to { transform: scale(1); } }
+
+.volume { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.volume .btn { width: 36px; height: 36px; color: rgba(255,255,255,.75); flex: none; }
+.volume .btn svg { width: 22px; height: 22px; }
+.volume .slider { flex: 1; }
+.volume .pct { width: 34px; text-align: right; font-size: 12.5px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+
+/* ---------- Message « scanne le QR code » ---------- */
+.notice { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 32px;
+  background: rgba(7,7,11,.92); text-align: center; z-index: 5; }
+.notice.show { display: flex; }
+.notice h2 { font-size: 22px; margin-bottom: 10px; }
+.notice p { color: rgba(255,255,255,.7); line-height: 1.5; }
+
+@media (max-height: 640px) {
+  #title { font-size: 21px; } #artist { font-size: 15px; }
+  .btn.play { width: 66px; height: 66px; } .btn.mid { width: 52px; height: 52px; }
+  .progress { margin-top: 14px; } .volume { margin-top: 12px; }
+}
+</style>
+</head>
+<body class="idle">
+<div class="bg" id="bg1"></div>
+<div class="bg" id="bg2"></div>
+<div class="glow"></div>
+<div class="shade"></div>
+
+<div class="app">
+  <header>
+    <div class="pill"><div class="eq"><i></i><i></i><i></i><i></i></div><span id="app">CONNEXION…</span></div>
+  </header>
+
+  <div class="stage">
+    <div class="cover" id="cover">
+      <div class="note"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></div>
+      <img id="img1" alt=""><img id="img2" alt="">
+    </div>
+  </div>
+
+  <div class="meta" id="meta">
+    <div id="title">Rien en lecture</div>
+    <div id="artist">Lance un titre sur ton PC</div>
+    <div id="album"></div>
+  </div>
+
+  <div class="progress">
+    <div class="slider" id="seek"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div>
+    <div class="times"><span id="pos">0:00</span><span id="dur"></span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn small hide" id="shuffle" aria-label="Aléatoire"><svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+    <button class="btn mid" id="prev" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+    <button class="btn play" id="play" aria-label="Lecture / pause"><svg viewBox="0 0 24 24" id="playIco"><path id="playPath" d="M8 5v14l11-7z"/></svg></button>
+    <button class="btn mid" id="next" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+    <button class="btn small hide" id="repeat" aria-label="Répéter"><svg viewBox="0 0 24 24"><path id="repPath" d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+  </div>
+
+  <div class="volume">
+    <button class="btn" id="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path id="volPath" d=""/></svg></button>
+    <div class="slider vol" id="vol"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div>
+    <span class="pct" id="volPct"></span>
+  </div>
+</div>
+
+<div class="notice" id="notice">
+  <div>
+    <h2>Scanne le QR code</h2>
+    <p>Sur ton PC, ouvre <b>En ce moment</b>, clique sur le bouton <b>téléphone</b> en haut à droite, puis scanne le code avec l'appareil photo.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PLAY = "M8 5v14l11-7z", PAUSE = "M7 5h4v14H7zM13 5h4v14h-4z";
+  const REP = "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z";
+  const REP1 = REP + "m-4-2V9h-1l-2 1v1h1.5v4H13z";
+  const VOL = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
+  const MUTE = "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z";
+
+  const $ = id => document.getElementById(id);
+  const body = document.body;
+  const params = new URLSearchParams(location.search);
+  let K = params.get("k") || localStorage.getItem("np_k") || "";
+  if (params.get("k")) localStorage.setItem("np_k", K);
+
+  let st = null, stAt = 0, seekHold = 0, volHold = 0, artV = -1, front = 0, fails = 0, key = null, timer = 0;
+  let seeking = false, seekVal = 0;
+
+  const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const now = () => performance.now();
+  const buzz = () => navigator.vibrate && navigator.vibrate(8);
+
+  async function api(path, method) {
+    const sep = path.includes("?") ? "&" : "?";
+    const r = await fetch("/api/" + path + sep + "k=" + encodeURIComponent(K), { method: method || "GET", cache: "no-store" });
+    if (r.status === 403) throw "token";
+    if (!r.ok) throw r.status;
+    return r;
+  }
+  const cmd = (a, v) => api("cmd?a=" + a + (v !== undefined ? "&v=" + v : ""), "POST").catch(() => {});
+
+  // ---------- Lecture de l'état ----------
+  async function poll() {
+    clearTimeout(timer);
+    try {
+      const s = await (await api("state")).json();
+      fails = 0; body.classList.remove("offline");
+      apply(s);
+    } catch (e) {
+      if (e === "token") { $("notice").classList.add("show"); return; }
+      if (++fails >= 2) { body.classList.add("offline"); $("app").textContent = "CONNEXION AU PC…"; }
+    }
+    if (!document.hidden) timer = setTimeout(poll, 1000);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+  function curPos() {
+    if (!st) return 0;
+    let p = st.pos + (st.playing ? (now() - stAt) / 1000 : 0);
+    return st.dur > 0 ? Math.min(p, st.dur) : p;
+  }
+
+  function apply(s) {
+    // après un déplacement dans le titre, on garde notre position le temps que l'appli confirme
+    if (st && now() < seekHold && Math.abs(s.pos - curPos()) > 1.5) { s.pos = curPos(); }
+    else seekHold = 0;
+    st = s; stAt = now();
+
+    body.classList.toggle("idle", s.idle);
+    body.classList.toggle("playing", s.playing && !s.idle);
+    body.classList.toggle("paused", !s.playing);
+    document.documentElement.style.setProperty("--accent", s.accent);
+    $("app").textContent = s.idle ? "EN ATTENTE" : (s.app || "MUSIQUE").toUpperCase();
+    setPlayIcon(s.playing);
+
+    const k = s.idle ? "" : s.title + "|" + s.artist + "|" + s.album;
+    if (k !== key) {
+      const first = key === null; key = k;
+      const set = () => {
+        $("title").textContent = s.idle ? "Rien en lecture" : s.title;
+        $("artist").textContent = s.idle ? "Lance un titre sur ton PC" : s.artist;
+        $("album").textContent = s.idle ? "" : s.album;
+        const m = $("meta"); m.classList.remove("out", "in"); void m.offsetWidth; m.classList.add("in");
+      };
+      if (first) set(); else { $("meta").classList.add("out"); setTimeout(set, 160); }
+      document.title = s.idle ? "En ce moment" : s.title + " · " + s.artist;
+    }
+
+    if (s.art !== artV) { artV = s.art; setArt(s.hasArt ? "/api/art?v=" + s.art + "&k=" + encodeURIComponent(K) : null); }
+
+    const sh = $("shuffle"), rp = $("repeat");
+    sh.classList.toggle("hide", s.shuffle === null);
+    sh.classList.toggle("on", s.shuffle === true);
+    rp.classList.toggle("hide", s.repeat === null);
+    rp.classList.toggle("on", s.repeat > 0);
+    $("repPath").setAttribute("d", s.repeat === 1 ? REP1 : REP);
+
+    if (now() > volHold && s.vol !== null) showVol(s.vol, s.muted);
+    $("mute").parentElement.style.display = s.vol === null ? "none" : "";
+  }
+
+  function setPlayIcon(playing) {
+    const d = playing ? PAUSE : PLAY, p = $("playPath");
+    if (p.getAttribute("d") === d) return;
+    p.setAttribute("d", d);
+    const ico = $("playIco"); ico.classList.remove("pop"); void ico.offsetWidth; ico.classList.add("pop");
+  }
+
+  // Fondu enchaîné entre deux pochettes
+  function setArt(url) {
+    const imgs = [$("img1"), $("img2")], bgs = [$("bg1"), $("bg2")];
+    if (!url) { imgs.forEach(i => i.classList.remove("on")); bgs.forEach(b => b.classList.remove("on")); return; }
+    const pre = new Image();
+    pre.onload = () => {
+      front = 1 - front;
+      imgs[front].src = url; bgs[front].style.backgroundImage = "url('" + url + "')";
+      imgs[front].classList.add("on"); bgs[front].classList.add("on");
+      imgs[1 - front].classList.remove("on"); bgs[1 - front].classList.remove("on");
+    };
+    pre.src = url;
+  }
+
+  // ---------- Barres tactiles ----------
+  function slider(el, onMove, onEnd) {
+    const val = e => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+    el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); el.classList.add("drag"); onMove(val(e)); });
+    el.addEventListener("pointermove", e => { if (el.classList.contains("drag")) onMove(val(e)); });
+    const up = e => { if (!el.classList.contains("drag")) return; el.classList.remove("drag"); onEnd(val(e)); };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
+  function drawSlider(el, f) {
+    el.querySelector(".fill").style.width = (f * 100) + "%";
+    el.querySelector(".knob").style.left = (f * 100) + "%";
+  }
+
+  slider($("seek"),
+    f => { if (!st || st.dur <= 0) return; seeking = true; seekVal = f * st.dur; },
+    f => {
+      if (!st || st.dur <= 0) { seeking = false; return; }
+      const t = f * st.dur; seeking = false;
+      st.pos = t; stAt = now(); seekHold = now() + 2500;
+      buzz(); cmd("seek", t.toFixed(1));
+    });
+
+  let volSent = 0, volTimer = 0, volLast = null;
+  function showVol(v, muted) {
+    drawSlider($("vol"), muted ? 0 : v / 100);
+    $("volPct").textContent = muted ? "" : Math.round(v);
+    $("volPath").setAttribute("d", muted || v === 0 ? MUTE : VOL);
+  }
+  function sendVol(v) {
+    volLast = v;
+    if (now() - volSent > 120) { volSent = now(); cmd("vol", v); }
+    else { clearTimeout(volTimer); volTimer = setTimeout(() => { volSent = now(); cmd("vol", volLast); }, 120); }
+  }
+  slider($("vol"),
+    f => { const v = Math.round(f * 100); volHold = now() + 1500; showVol(v, false); sendVol(v); },
+    f => { const v = Math.round(f * 100); volHold = now() + 1500; showVol(v, false); sendVol(v); });
+
+  // Animation de la progression
+  (function frame() {
+    if (st) {
+      const p = seeking ? seekVal : curPos();
+      drawSlider($("seek"), st.dur > 0 ? p / st.dur : 0);
+      const ps = fmt(p), ds = st.dur > 0 ? fmt(st.dur) : "";
+      if ($("pos").textContent !== ps) $("pos").textContent = ps;
+      if ($("dur").textContent !== ds) $("dur").textContent = ds;
+    }
+    requestAnimationFrame(frame);
+  })();
+
+  // ---------- Boutons ----------
+  const after = () => setTimeout(poll, 350);
+  $("play").onclick = () => {
+    buzz();
+    if (st) { st.pos = curPos(); stAt = now(); st.playing = !st.playing; body.classList.toggle("playing", st.playing); body.classList.toggle("paused", !st.playing); setPlayIcon(st.playing); }
+    cmd("toggle").then(after);
+  };
+  $("next").onclick = () => { buzz(); cmd("next").then(after); };
+  $("prev").onclick = () => { buzz(); cmd("prev").then(after); };
+  $("shuffle").onclick = () => { buzz(); cmd("shuffle").then(after); };
+  $("repeat").onclick = () => { buzz(); cmd("repeat").then(after); };
+  $("mute").onclick = () => { buzz(); volHold = 0; cmd("mute").then(after); };
+
+  if (!K) $("notice").classList.add("show"); else poll();
+})();
+</script>
+</body>
+</html>

@@ -13,11 +13,17 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <Product>En ce moment</Product>
     <AssemblyTitle>En ce moment</AssemblyTitle>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="icon.ico" />
+    <EmbeddedResource Include="Remote.html" LogicalName="NowPlaying.Remote.html" />
+    <EmbeddedResource Include="..\assets\icon.png" LogicalName="NowPlaying.icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 
 </Project>

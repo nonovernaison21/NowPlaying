@@ -150,6 +150,41 @@
             <Setter Property="Background" Value="#E81123"/>
         </Style>
 
+        <!-- ===== Bouton pilule (panneau télécommande) ===== -->
+        <Style x:Key="PillBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="26,0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="20"
+                                Padding="{TemplateBinding Padding}" RenderTransformOrigin=".5,.5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="off">
+                                <Setter TargetName="bd" Property="Background" Value="#24FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value=".88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX=".96" ScaleY=".96"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="EqBar" TargetType="Rectangle">
             <Setter Property="Width" Value="3"/>
             <Setter Property="Height" Value="12"/>
@@ -279,6 +314,7 @@
                 </Border>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Style="{StaticResource CapBtn}" Content="&#xE8EA;" ToolTip="Contrôler depuis le téléphone" Click="Remote_Click"/>
                     <Button x:Name="PinBtn" Style="{StaticResource CapBtn}" Content="&#xE718;" ToolTip="Toujours au premier plan" Click="Pin_Click"/>
                     <Button Style="{StaticResource CapBtn}" Content="&#xE921;" ToolTip="Réduire" Click="Min_Click"/>
                     <Button x:Name="FsBtn" Style="{StaticResource CapBtn}" Content="&#xE740;" ToolTip="Plein écran (F11)" Click="Fs_Click"/>
@@ -414,6 +450,43 @@
                     </StackPanel>
                 </StackPanel>
             </Grid>
+        </Grid>
+
+        <!-- ================= Panneau télécommande (QR code) ================= -->
+        <Grid x:Name="RemotePanel" Visibility="Collapsed" Background="#99000000" MouseLeftButtonDown="RemoteBackdrop_Down">
+            <Border MaxWidth="340" Margin="16,56,16,16" Padding="24,20,24,22" CornerRadius="22"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#F2191920" BorderBrush="#26FFFFFF" BorderThickness="1" RenderTransformOrigin=".5,.5">
+                <Border.RenderTransform><ScaleTransform x:Name="RemoteScale"/></Border.RenderTransform>
+                <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity=".55"/></Border.Effect>
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE8EA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                       Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Text="Télécommande" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource CapBtn}" Content="&#xE8BB;" HorizontalAlignment="Right"
+                                ToolTip="Fermer (Échap)" Click="RemoteClose_Click"/>
+                    </Grid>
+                    <TextBlock x:Name="RemoteHint" Margin="0,12,0,0" FontSize="13.5" LineHeight="20"
+                               LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" Foreground="#C8FFFFFF"
+                               FontFamily="Segoe UI Variable Text, Segoe UI"/>
+                    <Border x:Name="QrBox" Margin="0,18,0,0" Width="216" Height="216" Padding="14" CornerRadius="16"
+                            Background="White" HorizontalAlignment="Center" Visibility="Collapsed">
+                        <Image x:Name="QrImg" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    </Border>
+                    <TextBlock x:Name="RemoteUrlText" Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="12.5"
+                               Foreground="#8CFFFFFF" FontFamily="Cascadia Mono, Consolas" Visibility="Collapsed"/>
+                    <Button x:Name="RemoteToggle" Style="{StaticResource PillBtn}" Margin="0,18,0,0"
+                            HorizontalAlignment="Center" Content="Activer" Click="RemoteToggle_Click"/>
+                    <TextBlock x:Name="FirewallLink" Margin="0,14,0,0" HorizontalAlignment="Center" FontSize="12.5"
+                               Foreground="#99FFFFFF" Cursor="Hand" TextDecorations="Underline" Visibility="Collapsed"
+                               Text="Le téléphone n'arrive pas à se connecter ?" MouseLeftButtonUp="Firewall_Click"
+                               FontFamily="Segoe UI Variable Text, Segoe UI"
+                               ToolTip="Autorise l'app dans le pare-feu Windows (demande l'accord administrateur)"/>
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </Window>

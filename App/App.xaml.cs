@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -36,6 +36,9 @@ namespace NowPlaying
                 if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal;
                 win.Activate();
             }
+
+            // --remote : ouvre directement le panneau télécommande
+            if (Array.IndexOf(e.Args, "--remote") >= 0) win.Dispatcher.BeginInvoke(new Action(win.OpenRemotePanel), System.Windows.Threading.DispatcherPriority.Loaded);
 
             // --snapshot <fichier.png> : capture la fenêtre au bout de 5 s puis quitte (vérification)
             int si = Array.FindIndex(e.Args, a => a == "--snapshot");
