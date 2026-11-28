@@ -177,6 +177,7 @@ namespace NowPlaying
             AppName.Text = "EN ATTENTE";
             SetDimmed(true);
             HandleAutoOpen(false);
+            _stoppedSince = DateTime.MinValue;   // plus rien en lecture : on se rouvrira dès le prochain titre
         }
 
         bool? _dimmed;
@@ -191,19 +192,22 @@ namespace NowPlaying
             Controls.IsHitTestVisible = !dim; Track.IsHitTestVisible = !dim;
         }
 
-        // Ouvre la fenêtre toute seule quand la musique démarre (si elle était cachée)
+        // Ouvre la fenêtre toute seule quand la musique démarre (si elle était cachée près de l'horloge).
+        // On ne se rouvre pas pour une simple pause de quelques secondes, seulement quand la musique
+        // (re)démarre après un arrêt, une fermeture de l'appli de musique, ou une pause de plus de 20 s.
+        DateTime _stoppedSince = DateTime.MinValue;
+        bool _wasPlaying;
+
         void HandleAutoOpen(bool playing)
         {
-            if (playing)
+            if (playing && !_wasPlaying)
             {
-                _idleSince = DateTime.Now;
-                if (_armed && !IsVisible) ShowWindow(activate: false);
-                _armed = false;
+                bool longStop = _stoppedSince == DateTime.MinValue || (DateTime.Now - _stoppedSince).TotalSeconds > 20;
+                if (_armed && longStop && !IsVisible && !_hiding) ShowWindow(activate: false);
             }
-            else if ((DateTime.Now - _idleSince).TotalSeconds > 120)
-            {
-                _armed = true;   // après 2 min sans musique, on se rouvrira au prochain titre
-            }
+            if (!playing && _wasPlaying) _stoppedSince = DateTime.Now;
+            if (playing) _idleSince = DateTime.Now;
+            _wasPlaying = playing;
         }
 
         void ShowTrack(string title, string artist, string album, bool first)
@@ -930,6 +934,7 @@ namespace NowPlaying
             if (_fullscreen) ToggleFullscreen();
             SavePlacement();
             _hiding = true;
+            _armed = true;   // cachée : on se rouvrira quand la musique redémarre
             var d = TimeSpan.FromMilliseconds(160);
             var fade = new DoubleAnimation(0, d) { EasingFunction = EaseIn };
             fade.Completed += (_, __) => { if (_hiding) Hide(); _hiding = false; };
