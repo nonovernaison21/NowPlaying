@@ -1,0 +1,419 @@
+﻿<Window x:Class="NowPlaying.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="En ce moment" Width="440" Height="760" MinWidth="340" MinHeight="540"
+        WindowStyle="SingleBorderWindow" ResizeMode="CanResize" Background="#07070B"
+        WindowStartupLocation="CenterScreen" Foreground="White"
+        FontFamily="Segoe UI Variable Display, Segoe UI"
+        TextOptions.TextFormattingMode="Ideal"
+        Icon="icon.ico" UseLayoutRounding="True">
+
+    <!-- Cadre Windows conservé (coins arrondis, ombre, animations, ancrage) mais sans barre de titre visible -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" NonClientFrameEdges="None"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <CubicEase x:Key="Out" EasingMode="EaseOut"/>
+
+        <!-- ===== Infobulles arrondies ===== -->
+        <Style TargetType="ToolTip">
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Margin="8" Padding="10,6" CornerRadius="8" Background="#F01C1C24"
+                                BorderBrush="#26FFFFFF" BorderThickness="1">
+                            <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity=".45"/></Border.Effect>
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Boutons ronds (précédent / suivant) ===== -->
+        <Style x:Key="RoundBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#16FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1EFFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Width" Value="54"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Tag" Value="#1FFFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid RenderTransformOrigin=".5,.5" Background="Transparent">
+                            <Grid.RenderTransform><ScaleTransform x:Name="sc"/></Grid.RenderTransform>
+                            <Ellipse Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1"/>
+                            <Ellipse x:Name="hover" Fill="#1FFFFFFF" Opacity="0"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.18" EasingFunction="{StaticResource Out}"/>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.18" EasingFunction="{StaticResource Out}"/>
+                                            <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.25" EasingFunction="{StaticResource Out}"/>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.25" EasingFunction="{StaticResource Out}"/>
+                                            <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To=".92" Duration="0:0:0.08"/>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To=".92" Duration="0:0:0.08"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.2" EasingFunction="{StaticResource Out}"/>
+                                            <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.2" EasingFunction="{StaticResource Out}"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Bouton principal lecture / pause ===== -->
+        <Style x:Key="MainBtn" TargetType="Button" BasedOn="{StaticResource RoundBtn}">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#0A0A10"/>
+            <Setter Property="Width" Value="78"/>
+            <Setter Property="Height" Value="78"/>
+        </Style>
+
+        <!-- ===== Boutons de la barre de titre ===== -->
+        <Style x:Key="CapBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="#B3FFFFFF"/>
+            <Setter Property="Background" Value="#1FFFFFFF"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="2,0,0,0"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="8" Opacity="0"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.ExitActions>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CloseBtn" TargetType="Button" BasedOn="{StaticResource CapBtn}">
+            <Setter Property="Background" Value="#E81123"/>
+        </Style>
+
+        <Style x:Key="EqBar" TargetType="Rectangle">
+            <Setter Property="Width" Value="3"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="RadiusX" Value="1.5"/>
+            <Setter Property="RadiusY" Value="1.5"/>
+            <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="RenderTransformOrigin" Value=".5,1"/>
+            <Setter Property="Fill" Value="{DynamicResource Accent}"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value><ScaleTransform ScaleY=".3"/></Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Menu de la zone de notification (arrondi, sombre) ===== -->
+        <Style x:Key="TrayMenu" TargetType="ContextMenu">
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Margin="12" Padding="4" CornerRadius="10" Background="#F51C1C24"
+                                BorderBrush="#26FFFFFF" BorderThickness="1" MinWidth="230">
+                            <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity=".5"/></Border.Effect>
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="bd" CornerRadius="6" Padding="10,8" Background="Transparent">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="chk" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12" VerticalAlignment="Center" Visibility="Hidden"
+                                           Foreground="{DynamicResource Accent}"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1FFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Separator">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Margin="8,4" Background="#1FFFFFFF"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Root" ClipToBounds="True" Background="#07070B">
+
+        <!-- ================= Fond ================= -->
+        <Grid x:Name="BgLayer" IsHitTestVisible="False">
+            <!-- Pochette floue qui ondule doucement -->
+            <Grid x:Name="BgArtLayer" RenderTransformOrigin=".5,.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="BgScale" ScaleX="1.55" ScaleY="1.55"/>
+                        <RotateTransform x:Name="BgRot"/>
+                        <TranslateTransform x:Name="BgMove"/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid.Effect><BlurEffect Radius="70" RenderingBias="Performance"/></Grid.Effect>
+                <Image x:Name="BgPrev" Stretch="UniformToFill" Opacity="0"/>
+                <Image x:Name="BgArt" Stretch="UniformToFill" Opacity="0"/>
+            </Grid>
+            <Rectangle Fill="#8C000000"/>
+
+            <!-- Halos aux couleurs de la pochette (créés dans le code) -->
+            <Canvas x:Name="BlobLayer" Opacity=".55"/>
+
+            <Rectangle>
+                <Rectangle.Fill>
+                    <RadialGradientBrush RadiusX=".8" RadiusY=".8">
+                        <GradientStop Color="#00000000" Offset=".45"/>
+                        <GradientStop Color="#A6000000" Offset="1"/>
+                    </RadialGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+        </Grid>
+
+        <!-- ================= Contenu ================= -->
+        <Grid x:Name="Body" RenderTransformOrigin=".5,.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="ContentScale"/></Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Barre de titre -->
+            <Grid Margin="18,10,10,0">
+                <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="14"
+                        Background="#14FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" Padding="11,5,14,5">
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="Eq" Orientation="Horizontal" Height="12" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Rectangle Style="{StaticResource EqBar}"/>
+                            <Rectangle Style="{StaticResource EqBar}"/>
+                            <Rectangle Style="{StaticResource EqBar}"/>
+                            <Rectangle Style="{StaticResource EqBar}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AppName" Text="EN ATTENTE" FontSize="11" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Foreground="#E6FFFFFF"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="PinBtn" Style="{StaticResource CapBtn}" Content="&#xE718;" ToolTip="Toujours au premier plan" Click="Pin_Click"/>
+                    <Button Style="{StaticResource CapBtn}" Content="&#xE921;" ToolTip="Réduire" Click="Min_Click"/>
+                    <Button x:Name="FsBtn" Style="{StaticResource CapBtn}" Content="&#xE740;" ToolTip="Plein écran (F11)" Click="Fs_Click"/>
+                    <Button Style="{StaticResource CloseBtn}" Content="&#xE8BB;" ToolTip="Fermer (l'app reste près de l'horloge)" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Scène -->
+            <Grid x:Name="Stage" Grid.Row="1" Margin="30,6,30,28">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="0"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Pochette -->
+                <Grid x:Name="CoverHost" Grid.Row="0" Grid.Column="0">
+                    <Border x:Name="Cover" Width="360" Height="360" CornerRadius="24" Cursor="Hand"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"
+                            ToolTip="Plein écran (F11)" MouseLeftButtonUp="Cover_Click">
+                        <Border.RenderTransform><ScaleTransform x:Name="CoverScale" ScaleX=".93" ScaleY=".93"/></Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="CoverShadow" BlurRadius="70" ShadowDepth="22" Direction="270" Opacity=".7" Color="#A855F7"/>
+                        </Border.Effect>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop x:Name="PhStop1" Color="#E6A855F7" Offset="0"/>
+                                <GradientStop x:Name="PhStop2" Color="#40A855F7" Offset=".6"/>
+                                <GradientStop Color="#12121A" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Viewbox Width="120" Height="120" Opacity=".85">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="White" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/>
+                                </Canvas>
+                            </Viewbox>
+                            <Border x:Name="CoverPrev" CornerRadius="24" Opacity="0">
+                                <Border.Background><ImageBrush x:Name="CoverPrevBrush" Stretch="UniformToFill"/></Border.Background>
+                            </Border>
+                            <Border x:Name="CoverArt" CornerRadius="24" Opacity="0">
+                                <Border.Background><ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/></Border.Background>
+                            </Border>
+                            <Border CornerRadius="24" BorderBrush="#1AFFFFFF" BorderThickness="1">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#24FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00FFFFFF" Offset=".38"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Infos et contrôles -->
+                <StackPanel x:Name="Info" Grid.Row="1" Grid.Column="0" Margin="0,30,0,0" VerticalAlignment="Center">
+                    <StackPanel x:Name="Meta">
+                        <StackPanel.RenderTransform><TranslateTransform x:Name="MetaT"/></StackPanel.RenderTransform>
+                        <TextBlock x:Name="TitleText" Text="Rien en lecture" FontSize="30" FontWeight="Bold"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                                   LineStackingStrategy="BlockLineHeight" LineHeight="36" MaxHeight="74"/>
+                        <TextBlock x:Name="ArtistText" Text="Lance un titre sur Apple Musique, Deezer ou Spotify"
+                                   FontSize="18" FontWeight="Medium" Foreground="#E0FFFFFF" Margin="0,8,0,0"
+                                   TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+                        <Border x:Name="AlbumPill" HorizontalAlignment="Center" Margin="0,12,0,0" CornerRadius="13"
+                                Background="#14FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Padding="12,4,12,5" Visibility="Collapsed">
+                            <TextBlock x:Name="AlbumText" FontSize="13" Foreground="#B3FFFFFF" TextTrimming="CharacterEllipsis"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"/>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Progression -->
+                    <Grid x:Name="Track" Height="22" Margin="0,24,0,0" Cursor="Hand" Background="Transparent"
+                          MouseLeftButtonDown="Track_Down" MouseMove="Track_Move" MouseLeftButtonUp="Track_Up"
+                          MouseEnter="Track_Enter" MouseLeave="Track_Leave">
+                        <Border x:Name="TrackBg" Height="6" CornerRadius="3" Background="#24FFFFFF" VerticalAlignment="Center"/>
+                        <Border x:Name="FillClip" Height="6" VerticalAlignment="Center" HorizontalAlignment="Stretch">
+                            <Border x:Name="Fill" Width="0" HorizontalAlignment="Left" CornerRadius="3">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop x:Name="FillStop" Color="#B3A855F7" Offset="0"/>
+                                        <GradientStop Color="White" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </Border>
+                        <Canvas IsHitTestVisible="False">
+                            <Ellipse x:Name="Thumb" Width="14" Height="14" Fill="White" Canvas.Top="4" Opacity="0"
+                                     RenderTransformOrigin=".5,.5">
+                                <Ellipse.RenderTransform><ScaleTransform x:Name="ThumbScale" ScaleX=".4" ScaleY=".4"/></Ellipse.RenderTransform>
+                                <Ellipse.Effect>
+                                    <DropShadowEffect x:Name="ThumbGlow" BlurRadius="14" ShadowDepth="0" Opacity=".9" Color="#A855F7"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
+                        </Canvas>
+                    </Grid>
+                    <Grid Margin="0,2,0,0">
+                        <TextBlock x:Name="PosText" Text="0:00" FontSize="12.5" Foreground="#8CFFFFFF" HorizontalAlignment="Left"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"/>
+                        <TextBlock x:Name="DurText" Text="" FontSize="12.5" Foreground="#8CFFFFFF" HorizontalAlignment="Right"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"/>
+                    </Grid>
+
+                    <!-- Contrôles -->
+                    <StackPanel x:Name="Controls" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                        <Button Style="{StaticResource RoundBtn}" ToolTip="Précédent (←)" Click="Prev_Click">
+                            <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24">
+                                <Path Fill="White" Data="M6 6h2v12H6zM9.5 12L18 6v12z"/>
+                            </Canvas></Viewbox>
+                        </Button>
+                        <Button x:Name="PlayBtn" Style="{StaticResource MainBtn}" Margin="22,0" ToolTip="Lecture / Pause (Espace)" Click="Toggle_Click">
+                            <Button.Effect>
+                                <DropShadowEffect x:Name="PlayGlow" BlurRadius="40" ShadowDepth="10" Direction="270" Opacity=".85" Color="#A855F7"/>
+                            </Button.Effect>
+                            <Grid Width="32" Height="32">
+                                <Viewbox x:Name="PlayIconBox" RenderTransformOrigin=".5,.5">
+                                    <Viewbox.RenderTransform><ScaleTransform x:Name="PlayIconScale"/></Viewbox.RenderTransform>
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="PlayIcon" Fill="#0A0A10" Data="M8 5v14l11-7z"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource RoundBtn}" ToolTip="Suivant (→)" Click="Next_Click">
+                            <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24">
+                                <Path Fill="White" Data="M16 6h2v12h-2zM6 18V6l8.5 6z"/>
+                            </Canvas></Viewbox>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

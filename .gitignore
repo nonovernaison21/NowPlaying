@@ -1,0 +1,8 @@
+# Sorties de compilation (les .exe sont publiés dans les Releases)
+bin/
+obj/
+Programme/
+dist/
+*.pdb
+*.user
+.vs/
