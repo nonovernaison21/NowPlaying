@@ -355,10 +355,10 @@
                                     <Path Fill="White" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/>
                                 </Canvas>
                             </Viewbox>
-                            <Border x:Name="CoverPrev" CornerRadius="24" Opacity="0">
+                            <Border x:Name="CoverPrev" CornerRadius="24" Opacity="0" RenderOptions.BitmapScalingMode="HighQuality">
                                 <Border.Background><ImageBrush x:Name="CoverPrevBrush" Stretch="UniformToFill"/></Border.Background>
                             </Border>
-                            <Border x:Name="CoverArt" CornerRadius="24" Opacity="0">
+                            <Border x:Name="CoverArt" CornerRadius="24" Opacity="0" RenderOptions.BitmapScalingMode="HighQuality">
                                 <Border.Background><ImageBrush x:Name="CoverBrush" Stretch="UniformToFill"/></Border.Background>
                             </Border>
                             <Border CornerRadius="24" BorderBrush="#1AFFFFFF" BorderThickness="1">

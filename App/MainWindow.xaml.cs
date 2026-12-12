@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -135,7 +136,7 @@ namespace NowPlaying
                     var img = await LoadThumb(p.Thumbnail) ?? await LoadWebArt(p.Title, p.Artist);
                     if (key == _key)
                     {
-                        if (img != null) SetArt(img);
+                        if (img != null) { SetArt(img); _ = UpgradeArt(key, img, p.Title, p.Artist); }
                         else ClearArt();
                     }
                 }
@@ -143,7 +144,7 @@ namespace NowPlaying
                 {
                     _artRetry++;
                     var img = await LoadThumb(p.Thumbnail);
-                    if (img != null && key == _key) SetArt(img);
+                    if (img != null && key == _key) { SetArt(img); _ = UpgradeArt(key, img, p.Title, p.Artist); }
                 }
 
                 HandleAutoOpen(playing);
@@ -360,6 +361,84 @@ namespace NowPlaying
                 return Decode(await Http.GetByteArrayAsync(u));
             }
             catch { return null; }
+        }
+
+        // Certaines applis (Deezer : 150 × 150) ne donnent à Windows qu'une vignette, floue une fois agrandie.
+        // On l'affiche tout de suite, puis on la remplace dès qu'on a trouvé la même image en grand.
+        async Task UpgradeArt(string key, BitmapSource small, string title, string artist)
+        {
+            if (small.PixelWidth >= 500) return;
+            var big = await FindLargeArt(small, title, artist);
+            if (big != null && key == _key) SetArt(big);
+        }
+
+        static async Task<BitmapSource> FindLargeArt(BitmapSource small, string title, string artist)
+        {
+            string a = Regex.Split(artist ?? "", @"\s[-—–]\s")[0];
+            string term = Uri.EscapeDataString($"{title} {a}".Trim());
+            if (term.Length == 0) return null;
+            var wanted = Signature(small);
+
+            // Deezer d'abord, puis iTunes si Deezer ne connaît pas cette pochette
+            return await MatchArt(wanted, "https://api.deezer.com/search?limit=15&q=" + term, "data",
+                       r => r.GetProperty("album").GetProperty("cover_medium").GetString(),
+                       u => u.Replace("250x250", "1000x1000"))
+                ?? await MatchArt(wanted, "https://itunes.apple.com/search?entity=song&limit=15&term=" + term, "results",
+                       r => r.GetProperty("artworkUrl100").GetString(),
+                       u => u.Replace("100x100", "1000x1000"));
+        }
+
+        // Un même titre existe souvent sur plusieurs albums : on ne garde que l'image identique à la vignette
+        static async Task<BitmapSource> MatchArt(byte[] wanted, string searchUrl, string list,
+            Func<JsonElement, string> preview, Func<string, string> large)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync(searchUrl));
+                var seen = new HashSet<string>();
+                string best = null; double bestGap = 12;    // écart moyen toléré (sur 255) : recompression et redimensionnement
+                foreach (var r in doc.RootElement.GetProperty(list).EnumerateArray())
+                {
+                    string u = preview(r);
+                    if (string.IsNullOrEmpty(u) || !seen.Add(u)) continue;
+                    var img = Decode(await Http.GetByteArrayAsync(u));
+                    if (img == null) continue;
+                    double gap = Gap(wanted, Signature(img));
+                    if (gap < bestGap) { bestGap = gap; best = u; }
+                    if (gap < 3 || seen.Count >= 8) break;
+                }
+                return best == null ? null : Decode(await Http.GetByteArrayAsync(large(best)));
+            }
+            catch { return null; }
+        }
+
+        // Résumé de l'image en 12 × 12 cases (couleur moyenne de chaque case), pour comparer deux pochettes
+        static byte[] Signature(BitmapSource src)
+        {
+            const int N = 12;
+            var conv = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+            int w = conv.PixelWidth, h = conv.PixelHeight;
+            var px = new byte[w * h * 4];
+            conv.CopyPixels(px, w * 4, 0);
+            var sum = new long[N * N * 3];
+            var count = new int[N * N];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int cell = y * N / h * N + x * N / w, i = (y * w + x) * 4;
+                    for (int c = 0; c < 3; c++) sum[cell * 3 + c] += px[i + c];
+                    count[cell]++;
+                }
+            var sig = new byte[N * N * 3];
+            for (int i = 0; i < sig.Length; i++) sig[i] = (byte)(sum[i] / Math.Max(1, count[i / 3]));
+            return sig;
+        }
+
+        static double Gap(byte[] a, byte[] b)
+        {
+            double total = 0;
+            for (int i = 0; i < a.Length; i++) total += Math.Abs(a[i] - b[i]);
+            return total / a.Length;
         }
 
         static BitmapSource Decode(byte[] b)

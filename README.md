@@ -76,7 +76,7 @@ L'exécutable arrive dans `Programme\NowPlaying.exe`. Les petits scripts `.bat` 
 ## Comment ça marche
 
 - Les infos viennent de l'API Windows des contrôles média (`GlobalSystemMediaTransportControlsSessionManager`).
-- Quand une appli ne transmet pas sa pochette, l'app la cherche via l'API publique de recherche iTunes (titre + artiste uniquement).
+- Quand une appli ne transmet pas sa pochette, ou seulement une petite vignette (Deezer), l'app cherche la version en grand via les API publiques de recherche Deezer et iTunes (titre + artiste uniquement).
 - Apple Musique n'autorise pas Windows à changer la position de lecture : l'app pilote alors directement sa barre de lecture via l'accessibilité Windows (UI Automation).
 - La télécommande est un petit serveur web intégré (port 5317) qui ne répond qu'aux appareils du réseau local munis de la clé du QR code.
 - Aucune donnée n'est collectée. La position et la taille de la fenêtre sont mémorisées dans `%LOCALAPPDATA%\NowPlaying`.
