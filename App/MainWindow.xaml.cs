@@ -363,6 +363,37 @@ namespace NowPlaying
             catch { return null; }
         }
 
+        // Clic sur la pochette : on redemande l'image, sans toucher au titre ni à la lecture
+        bool _reloadingArt;
+
+        async Task ReloadArt()
+        {
+            if (_reloadingArt || _idle || _key == null || _mgr == null) return;
+            _reloadingArt = true;
+            try
+            {
+                Pop(CoverScale, _playing ? 1 : .93);     // le clic est pris en compte
+                string key = _key;
+                var s = _mgr.GetCurrentSession();
+                if (s == null) return;
+                var p = await s.TryGetMediaPropertiesAsync();
+                if (p == null || key != $"{p.Title}|{p.Artist}|{p.AlbumTitle}") return;
+
+                var img = await LoadThumb(p.Thumbnail) ?? await LoadWebArt(p.Title, p.Artist);
+                if (img != null && img.PixelWidth < 500)
+                {
+                    var big = await FindLargeArt(img, p.Title, p.Artist);
+                    // recherche en échec : on ne remplace pas la même pochette, déjà en grand, par la vignette
+                    if (big == null && _artImg != null && _artImg.PixelWidth > img.PixelWidth
+                        && Gap(Signature(img), Signature(_artImg)) < 12) big = _artImg;
+                    img = big ?? img;
+                }
+                if (img != null && key == _key) SetArt(img);
+            }
+            catch (Exception ex) { Log(ex); }
+            finally { _reloadingArt = false; }
+        }
+
         // Certaines applis (Deezer : 150 × 150) ne donnent à Windows qu'une vignette, floue une fois agrandie.
         // On l'affiche tout de suite, puis on la remplace dès qu'on a trouvé la même image en grand.
         async Task UpgradeArt(string key, BitmapSource small, string title, string artist)
@@ -892,7 +923,7 @@ namespace NowPlaying
             }
         }
 
-        void Cover_Click(object sender, MouseButtonEventArgs e) => ToggleFullscreen();
+        void Cover_Click(object sender, MouseButtonEventArgs e) => _ = ReloadArt();
         void Fs_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
         void ToggleFullscreen()

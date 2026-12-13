@@ -13,7 +13,7 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <Product>En ce moment</Product>
     <AssemblyTitle>En ce moment</AssemblyTitle>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
   </PropertyGroup>
 
   <ItemGroup>

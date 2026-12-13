@@ -21,7 +21,8 @@
 - **Titre, artiste, album** avec de petites animations à chaque changement de morceau
 - **Lecture / pause, précédent, suivant**
 - **Barre de progression** : clic ou glisser pour aller où tu veux dans le titre (y compris dans Apple Musique)
-- **Plein écran** sans la barre des tâches (bouton en haut à droite, F11 ou clic sur la pochette)
+- **Clic sur la pochette** pour recharger l'image
+- **Plein écran** sans la barre des tâches (bouton en haut à droite ou F11)
 - **Télécommande sur le téléphone** : sur le même Wi-Fi, scanne un QR code et contrôle tout depuis ton tel (lecture, titres, position dans le morceau, volume de Windows)
 - **Toujours au premier plan** (bouton punaise)
 - **Reste près de l'horloge** quand on ferme la fenêtre, et peut **s'ouvrir toute seule quand la musique démarre**

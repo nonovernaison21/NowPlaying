@@ -337,7 +337,7 @@
                 <Grid x:Name="CoverHost" Grid.Row="0" Grid.Column="0">
                     <Border x:Name="Cover" Width="360" Height="360" CornerRadius="24" Cursor="Hand"
                             HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"
-                            ToolTip="Plein écran (F11)" MouseLeftButtonUp="Cover_Click">
+                            ToolTip="Recharger la pochette" MouseLeftButtonUp="Cover_Click">
                         <Border.RenderTransform><ScaleTransform x:Name="CoverScale" ScaleX=".93" ScaleY=".93"/></Border.RenderTransform>
                         <Border.Effect>
                             <DropShadowEffect x:Name="CoverShadow" BlurRadius="70" ShadowDepth="22" Direction="270" Opacity=".7" Color="#A855F7"/>
